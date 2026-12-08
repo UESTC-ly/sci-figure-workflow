@@ -1,0 +1,31 @@
+[project]
+name = "sci-figure-workflow"
+version = "1.0.0"
+description = "Top-venue (Nature / Science / IEEE / CVPR / NeurIPS / ICML) scientific figure workflow, 21 switchable themes, real-image-embedded SVG architecture primitives, 1.5 pt alignment gate, and automated QA engine for AI coding agents."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.9.0",
+    "numpy>=1.26.0",
+    "pillow>=10.4.0",
+    "pymupdf>=1.24.0",
+    "scipy>=1.13.0",
+]
+
+[project.scripts]
+sci-fig-qa = "sci_fig.qa:main"
+sci-fig-new = "sci_fig.new_figure:main"
+sci-fig-engines = "sci_fig.external_engines:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sci_fig"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

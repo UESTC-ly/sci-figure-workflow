@@ -1,0 +1,75 @@
+"""Universal publication-grade scientific figure workflow package (`sci_fig`)."""
+
+from .data_binding import (
+    LoadedDataset,
+    SourceRef,
+    file_sha256,
+    find_project_root,
+    load_csv_dataset,
+    load_json_dataset,
+    mean_sd,
+    paired_diff_ci95,
+    student_t_ci95,
+)
+from .export import export_figure, export_svg_document
+from .layout import (
+    add_panel_label,
+    assert_panel_alignment,
+    cm_to_in,
+    create_figure,
+    measure_panel_alignment,
+)
+from .palette import (
+    METHOD_STYLES,
+    PALETTE,
+    THEME_META,
+    THEMES,
+    MethodStyle,
+    get_factorial_styles,
+    get_focus_style,
+    get_method_style,
+    get_registered_hex_colors,
+    get_theme_name,
+    list_themes,
+    register_method_style,
+    set_theme,
+)
+from .presets import PRESETS, PresetSpec, apply_preset, get_preset
+from . import primitives
+
+__all__ = [
+    "PRESETS",
+    "PresetSpec",
+    "apply_preset",
+    "get_preset",
+    "PALETTE",
+    "THEMES",
+    "THEME_META",
+    "METHOD_STYLES",
+    "MethodStyle",
+    "list_themes",
+    "get_registered_hex_colors",
+    "get_theme_name",
+    "set_theme",
+    "register_method_style",
+    "get_method_style",
+    "get_focus_style",
+    "get_factorial_styles",
+    "primitives",
+    "SourceRef",
+    "LoadedDataset",
+    "file_sha256",
+    "find_project_root",
+    "load_json_dataset",
+    "load_csv_dataset",
+    "mean_sd",
+    "student_t_ci95",
+    "paired_diff_ci95",
+    "cm_to_in",
+    "create_figure",
+    "add_panel_label",
+    "measure_panel_alignment",
+    "assert_panel_alignment",
+    "export_figure",
+    "export_svg_document",
+]

@@ -1,0 +1,33 @@
+{
+  "benchmark": "Multi-Modal Vision Benchmark (5 seeds)",
+  "seeds": [42, 43, 44, 45, 46],
+  "factorial_2x2": {
+    "Backbone_Base": [81.4, 82.0, 81.1, 81.8, 81.6],
+    "Backbone_Plus": [88.9, 89.4, 88.6, 89.2, 89.1],
+    "Variant_Base": [83.1, 82.8, 83.5, 83.0, 83.3],
+    "Variant_Plus": [91.2, 91.7, 90.9, 91.5, 91.4]
+  },
+  "degradation_levels": ["Clean", "Noise", "Blur", "Occlusion"],
+  "trajectories": {
+    "Ours": {
+      "mean": [91.34, 89.80, 87.90, 85.40],
+      "sd": [0.30, 0.42, 0.55, 0.68]
+    },
+    "Baseline_A": {
+      "mean": [88.10, 82.40, 76.20, 68.50],
+      "sd": [0.45, 0.70, 0.92, 1.15]
+    },
+    "Baseline_B": {
+      "mean": [86.50, 79.10, 71.80, 61.20],
+      "sd": [0.50, 0.85, 1.05, 1.40]
+    }
+  },
+  "pareto_models": [
+    {"name": "Ours-S", "latency_ms": 2.4, "acc": 89.6, "is_ours": true},
+    {"name": "Ours-B", "latency_ms": 4.1, "acc": 91.3, "is_ours": true},
+    {"name": "Ours-L", "latency_ms": 7.2, "acc": 92.8, "is_ours": true},
+    {"name": "PriorNet-T", "latency_ms": 3.5, "acc": 85.4, "is_ours": false},
+    {"name": "PriorNet-B", "latency_ms": 6.8, "acc": 88.2, "is_ours": false},
+    {"name": "HeavyFormer", "latency_ms": 13.5, "acc": 90.1, "is_ours": false}
+  ]
+}

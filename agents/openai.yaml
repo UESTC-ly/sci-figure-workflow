@@ -1,0 +1,4 @@
+interface:
+  display_name: "Top-Venue Scientific Figure Workflow"
+  short_description: "21 journal/conference themes, diverse non-bar charts, image-embedded neural SVGs, 1.5 pt alignment & automated QA"
+  default_prompt: "Use $sci-figure-workflow to design, render, and QA-audit publication-grade scientific figures (SVG + PDF + 600 DPI PNG + .meta.json)."

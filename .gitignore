@@ -1,0 +1,22 @@
+# macOS & Editor
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Scratch & temporary test outputs
+scratch/
+examples_out/
+tmp_*/
