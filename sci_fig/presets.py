@@ -112,6 +112,16 @@ _ZH_FONTS = (
     "DejaVu Serif",
 )
 
+# Canonical slim stroke-width tokens (pt) for print/thesis/journal quantitative figures
+CURVE_WIDTH_SPEC: dict[str, float] = {
+    "primary": 1.18,
+    "secondary": 0.88,
+    "stem": 1.32,
+    "ref_line": 0.78,
+    "errorbar": 0.62,
+    "grid": 0.45,
+}
+
 PRESETS: dict[str, PresetSpec] = {
     "thesis_cn": PresetSpec(
         name="thesis_cn",
@@ -130,8 +140,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.68,
-        line_width=1.40,
-        marker_size=4.5,
+        line_width=1.15,
+        marker_size=3.4,
         lang="zh",
     ),
     "thesis_cn_single": PresetSpec(
@@ -151,8 +161,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.65,
-        line_width=1.30,
-        marker_size=4.0,
+        line_width=1.05,
+        marker_size=3.0,
         lang="zh",
     ),
     "ieee_single": PresetSpec(
@@ -172,8 +182,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.65,
-        line_width=1.25,
-        marker_size=4.0,
+        line_width=1.00,
+        marker_size=3.0,
         lang="en",
     ),
     "ieee_double": PresetSpec(
@@ -193,8 +203,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.68,
-        line_width=1.35,
-        marker_size=4.5,
+        line_width=1.15,
+        marker_size=3.4,
         lang="en",
     ),
     "cvpr_single": PresetSpec(
@@ -214,8 +224,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.64,
-        line_width=1.25,
-        marker_size=4.0,
+        line_width=1.00,
+        marker_size=3.0,
         lang="en",
     ),
     "cvpr_double": PresetSpec(
@@ -235,8 +245,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=True,
         png_dpi=600,
         axes_linewidth=0.65,
-        line_width=1.35,
-        marker_size=4.4,
+        line_width=1.15,
+        marker_size=3.3,
         lang="en",
     ),
     "journal_en": PresetSpec(
@@ -256,8 +266,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=False,
         png_dpi=600,
         axes_linewidth=0.62,
-        line_width=1.20,
-        marker_size=3.8,
+        line_width=0.98,
+        marker_size=2.9,
         lang="en",
     ),
     "journal_en_double": PresetSpec(
@@ -277,8 +287,8 @@ PRESETS: dict[str, PresetSpec] = {
         panel_label_parens=False,
         png_dpi=600,
         axes_linewidth=0.62,
-        line_width=1.25,
-        marker_size=4.0,
+        line_width=1.10,
+        marker_size=3.2,
         lang="en",
     ),
     "ppt_16x9": PresetSpec(

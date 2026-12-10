@@ -34,10 +34,11 @@ from .palette import (
     register_method_style,
     set_theme,
 )
-from .presets import PRESETS, PresetSpec, apply_preset, get_preset
+from .presets import CURVE_WIDTH_SPEC, PRESETS, PresetSpec, apply_preset, get_preset
 from . import primitives
 
 __all__ = [
+    "CURVE_WIDTH_SPEC",
     "PRESETS",
     "PresetSpec",
     "apply_preset",

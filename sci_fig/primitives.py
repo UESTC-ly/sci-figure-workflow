@@ -704,3 +704,125 @@ def block_reparam_arrow(
         f"{x:.2f},{y + sh:.2f}"
     )
     return f'  <polygon points="{pts}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_w:.2f}" stroke-linejoin="miter"/>'
+
+
+def hero_module_box(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    top_lines: list[str] | tuple[str, ...],
+    bottom_lines: list[str] | tuple[str, ...] = (),
+    *,
+    fill: str = CLASSIC_OPAQUE_COLORS["hero_orange"],
+    text_color: str = "#FFFFFF",
+    stroke: str = "#000000",
+    stroke_w: float = 1.02,
+    rx: float = 4.8,
+    top_size: float = 6.2,
+    bottom_size: float = 5.2,
+    divider_ratio: float = 0.50,
+    top_raw_svg: bool = False,
+    bottom_raw_svg: bool = False,
+) -> list[str]:
+    """Two-zone high-contrast dark solid hero module (RobustDet / flagship macro archetype).
+
+    Keep to <= 2-3 focal `#BA5A24` hero modules per schematic so hierarchy reads within 0.5 s.
+    """
+    els = [classic_box(x, y, w, h, fill=fill, stroke=stroke, stroke_w=stroke_w, rx=rx)]
+    cx = x + w / 2.0
+
+    def _emit_stack(lines: list[str] | tuple[str, ...], y_mid: float, size: float, weight: int, raw: bool) -> None:
+        if not lines:
+            return
+        step = size * 1.48
+        y0 = y_mid - step * (len(lines) - 1) / 2.0 + size * 0.34
+        for idx, line in enumerate(lines):
+            content = line if raw else escape(line)
+            els.append(svg_text(cx, y0 + idx * step, content, size=size, color=text_color, weight=weight))
+
+    if bottom_lines:
+        dy = y + h * divider_ratio
+        pad = max(6.0, w * 0.12)
+        els.append(
+            f'  <line x1="{x + pad:.2f}" y1="{dy:.2f}" x2="{x + w - pad:.2f}" y2="{dy:.2f}" '
+            f'stroke="{text_color}" stroke-width="0.65" stroke-dasharray="2.6,1.8" opacity="0.88"/>'
+        )
+        _emit_stack(top_lines, (y + dy) / 2.0, top_size, 700, top_raw_svg)
+        _emit_stack(bottom_lines, (dy + y + h) / 2.0, bottom_size, 400, bottom_raw_svg)
+    else:
+        _emit_stack(top_lines, y + h / 2.0, top_size, 700, top_raw_svg)
+    return els
+
+
+def stacked_ratio_bar(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    segments: list[tuple[float, str]] | tuple[tuple[float, str], ...],
+    *,
+    stroke: str = "#000000",
+    stroke_w: float = 0.72,
+    vertical: bool = True,
+) -> list[str]:
+    """Abutted proportional color strip encoding concatenated multi-branch feature vectors."""
+    total = sum(max(val, 0.0) for val, _ in segments)
+    if total <= 0.0:
+        return []
+    els: list[str] = []
+    cursor = y if vertical else x
+    for val, col in segments:
+        frac = max(val, 0.0) / total
+        if vertical:
+            sh = h * frac
+            els.append(
+                f'  <rect x="{x:.2f}" y="{cursor:.2f}" width="{w:.2f}" height="{sh:.2f}" '
+                f'fill="{col}" stroke="{stroke}" stroke-width="{stroke_w:.2f}"/>'
+            )
+            cursor += sh
+        else:
+            sw = w * frac
+            els.append(
+                f'  <rect x="{cursor:.2f}" y="{y:.2f}" width="{sw:.2f}" height="{h:.2f}" '
+                f'fill="{col}" stroke="{stroke}" stroke-width="{stroke_w:.2f}"/>'
+            )
+            cursor += sw
+    return els
+
+
+def multiscale_cuboid_pyramid(
+    x: float,
+    y_bottom: float,
+    widths: tuple[float, ...] = (9.0, 9.0, 9.0),
+    heights: tuple[float, ...] = (38.0, 29.0, 20.0),
+    depths: tuple[float, ...] | None = None,
+    *,
+    gap: float = 2.6,
+    fill: str = CLASSIC_OPAQUE_COLORS["fill_blue"],
+    top_fill: str = CLASSIC_OPAQUE_COLORS["fill_blue_top"],
+    side_fill: str = CLASSIC_OPAQUE_COLORS["fill_blue_side"],
+    stroke: str = "#000000",
+    stroke_w: float = 0.74,
+) -> list[str]:
+    """Stepped multi-scale pyramid of grid-free flat-shaded isometric 3D feature cuboids."""
+    d_list = depths if depths is not None else tuple(max(2.6, w * 0.34) for w in widths)
+    els: list[str] = []
+    cx = x
+    for w, h, d in zip(widths, heights, d_list):
+        els.extend(
+            flat_isometric_cuboid(
+                cx,
+                y_bottom - h,
+                w,
+                h,
+                depth=d,
+                front=fill,
+                top=top_fill,
+                side=side_fill,
+                stroke=stroke,
+                stroke_w=stroke_w,
+            )
+        )
+        cx += w + d + gap
+    return els

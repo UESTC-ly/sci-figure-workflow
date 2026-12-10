@@ -1,4 +1,8 @@
-"""Colorblind-safe academic palette library (21 switchable top-venue themes: 14 muted + 7 classic vivid).
+"""Colorblind-safe academic palette library (22 switchable top-venue themes: 15 muted/classic + 7 vivid).
+
+Default theme `classic_opaque` matches `primitives.CLASSIC_OPAQUE_COLORS` verbatim so quantitative
+charts share the exact deep-navy, olive, burnt-terracotta, academic-crimson, and pure-black ink
+register of `Classic Opaque Serif Academic` architecture diagrams across an entire manuscript.
 
 Groups:
     - cool      (7 themes): Muted cool blues / indigo / engineering palettes (HSV S <= 0.53)
@@ -23,12 +27,20 @@ import sys
 from dataclasses import dataclass
 
 THEME_META: dict[str, dict[str, str]] = {
-    # --- Group A: Cool / Classic Muted Journal & Engineering (7 themes) ---
+    # --- Group A: Cool / Classic Muted Journal & Engineering (8 themes) ---
+    "classic_opaque": {
+        "group": "cool",
+        "tier": "经典出版",
+        "label_zh": "经典实色出版（默认 · 与架构图同源）",
+        "label_en": "Classic Opaque Academic (Default · Matches Schematics)",
+        "inspiration": "RobustDet / InternImage / YOLOv10 / IEEE TPAMI",
+        "best_for": "全篇架构图与统计图严格统一色系：深藏蓝 #1B4F7C + 橄榄绿 #4A7734 + 焦赭橙 #BA5A24 + 深绯红 #A62020 + 纯黑坐标轴",
+    },
     "nmi_steel": {
         "group": "cool",
         "tier": "低饱和",
-        "label_zh": "NMI 钢蓝 / 雾绿（默认）",
-        "label_en": "NMI Steel & Sage (Default)",
+        "label_zh": "NMI 钢蓝 / 雾绿",
+        "label_en": "NMI Steel & Sage",
         "inspiration": "Nature Machine Intelligence / IEEE T-ITS",
         "best_for": "学位论文与 IEEE 工程期刊通用主配色；冷静理性、层次清晰",
     },
@@ -197,6 +209,16 @@ THEME_META: dict[str, dict[str, str]] = {
 }
 
 THEMES: dict[str, dict[str, str]] = {
+    "classic_opaque": {
+        "navy": "#1B4F7C", "navy_tint": "#9ABCE0", "navy_light": "#E8F0F8",
+        "teal": "#4A7734", "teal_tint": "#BBD5AE", "teal_light": "#ECF3E8",
+        "ochre": "#BA5A24", "ochre_light": "#F9EAE0",
+        "crimson": "#A62020", "crimson_tint": "#E8BDBD", "crimson_light": "#F8EAEA",
+        "purple": "#6F6A9A", "purple_light": "#EFEFF8",
+        "slate": "#5C87B2", "slate_light": "#EBF2F8",
+        "gray": "#CFCFCF", "gray_mid": "#8C8C8C", "gray_dark": "#595959", "gray_light": "#F2F2F2",
+        "ink": "#000000", "spine": "#000000", "sub": "#262626", "grid": "#E5E7EB", "zero_line": "#666666",
+    },
     "nmi_steel": {
         "navy": "#4E79A7", "navy_tint": "#C5D4E2", "navy_light": "#EDF3F8",
         "teal": "#72A69B", "teal_tint": "#D5E3DF", "teal_light": "#EFF6F4",
@@ -409,8 +431,8 @@ THEMES: dict[str, dict[str, str]] = {
     },
 }
 
-_ENV_THEME = (os.environ.get("SCI_FIG_THEME") or os.environ.get("FOD_FIG_THEME") or "nmi_steel").strip()
-ACTIVE_THEME: str = _ENV_THEME if _ENV_THEME in THEMES else "nmi_steel"
+_ENV_THEME = (os.environ.get("SCI_FIG_THEME") or os.environ.get("FOD_FIG_THEME") or "classic_opaque").strip()
+ACTIVE_THEME: str = _ENV_THEME if _ENV_THEME in THEMES else "classic_opaque"
 PALETTE: dict[str, str] = dict(THEMES[ACTIVE_THEME])
 
 
@@ -538,14 +560,16 @@ def get_factorial_styles() -> tuple[MethodStyle, MethodStyle, MethodStyle, Metho
 
 
 def get_focus_style(is_ours: bool, baseline_index: int = 0) -> dict[str, object]:
-    """Focus-and-Grayscale curve style (Nature Machine Intelligence / CVPR Pareto frontier)."""
+    """Crisp slim Focus-and-Grayscale curve style (TPAMI / NeurIPS YOLOv10 linework)."""
     if is_ours:
         return {
             "color": PALETTE["navy"],
             "linestyle": "-",
-            "linewidth": 1.9,
+            "linewidth": 1.18,
             "marker": "o",
-            "markersize": 5.0,
+            "markersize": 3.5,
+            "markeredgecolor": "#FFFFFF",
+            "markeredgewidth": 0.30,
             "alpha": 1.0,
             "zorder": 6,
         }
@@ -560,9 +584,11 @@ def get_focus_style(is_ours: bool, baseline_index: int = 0) -> dict[str, object]
     return {
         "color": color,
         "linestyle": ls,
-        "linewidth": 1.1,
+        "linewidth": 0.85,
         "marker": mk,
-        "markersize": 3.8,
-        "alpha": 0.90,
+        "markersize": 2.8,
+        "markeredgecolor": "#FFFFFF",
+        "markeredgewidth": 0.25,
+        "alpha": 0.92,
         "zorder": 3,
     }

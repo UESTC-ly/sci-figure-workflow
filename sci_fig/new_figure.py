@@ -153,14 +153,13 @@ def render(out_dir: Path, preset: str = "{preset}") -> Path:
         P.svg_text(37.0, 36.5, f"{{sub(mi('I'), 'in', 6.0)}}", size=6.0, weight=700),
         P.classic_trapezoid(74.0, 40.0, 44.0, 46.0, inset=7.0, fill=C["hero_navy"]),
         P.svg_text(95.0, 65.0, "Backbone", size=5.8, color=C["white"], weight=700),
-        P.classic_box(134.0, 40.0, 58.0, 46.0, fill=C["hero_orange"], stroke_w=1.02, rx=4.6),
-        P.svg_text(163.0, 61.5, "Core Module", size=6.0, color=C["white"], weight=700),
-        P.svg_text(163.0, 70.5, "(Ours)", size=5.2, color=C["white"]),
-        *P.flat_isometric_cuboid(208.0, 48.0, 24.0, 30.0, depth=4.8),
-        P.svg_text(220.0, 65.2, f"{{sub(mi('F'), 'out', 6.0)}}", size=6.0, weight=700),
+        *P.multiscale_cuboid_pyramid(126.0, 82.0, widths=(7.5, 7.5, 7.5), heights=(34.0, 26.0, 18.0)),
+        *P.hero_module_box(168.0, 38.0, 62.0, 50.0, ("Core Module",), ("(Ours)",)),
+        *P.stacked_ratio_bar(242.0, 44.0, 6.5, 38.0, ((64, C["hero_navy"]), (48, C["hero_olive"]), (16, C["fill_yellow"]))),
         *P.classic_arrow([(58.0, 63.0), (73.2, 63.0)]),
-        *P.classic_arrow([(118.0, 63.0), (133.2, 63.0)]),
-        *P.classic_arrow([(192.0, 63.0), (207.2, 63.0)]),
+        *P.classic_arrow([(118.0, 63.0), (125.0, 63.0)]),
+        *P.classic_arrow([(161.5, 63.0), (167.2, 63.0)]),
+        *P.classic_arrow([(230.0, 63.0), (241.2, 63.0)]),
         P.classic_legend_capsule(16.0, H - 22.0, 176.0, 15.0),
         *P.classic_arrow([(26.0, H - 14.5), (44.0, H - 14.5)], color=C["black"]),
         P.svg_text(48.0, H - 12.5, "Main stream", size=5.2, anchor="start"),
@@ -206,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True, dest="fig_id", help="Figure stem ID, e.g. fig2_architecture")
     parser.add_argument("--preset", default="ieee_double", choices=sorted(PRESETS), help="Target venue preset")
-    parser.add_argument("--theme", default="nmi_steel", choices=list_themes(), help="Initial palette theme")
+    parser.add_argument("--theme", default="classic_opaque", choices=list_themes(), help="Initial palette theme")
     parser.add_argument("--kind", default="quantitative", choices=("quantitative", "schematic"), help="Figure template type")
     parser.add_argument("--out", required=True, type=Path, help="Destination Python script path")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite if target exists")

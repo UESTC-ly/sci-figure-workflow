@@ -80,9 +80,11 @@ def render(out_dir: Path, preset: str = "ieee_double", theme: str | None = None)
         [m["latency_ms"] for m in ours_pts],
         [m["acc"] for m in ours_pts],
         color=PALETTE["navy"],
-        linewidth=1.85,
+        linewidth=1.18,
         marker="o",
-        markersize=5.2,
+        markersize=3.8,
+        markeredgecolor="#FFFFFF",
+        markeredgewidth=0.30,
         label="Ours Family",
         zorder=5,
     )

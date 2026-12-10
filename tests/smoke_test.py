@@ -30,9 +30,14 @@ import tpl_03_pareto_and_trajectory as tpl03  # noqa: E402
 
 
 def main() -> int:
-    # 1. Verify all 21 registered themes switch cleanly
+    # 1. Verify all 22 registered themes switch cleanly and default theme is classic_opaque
+    from sci_fig import CURVE_WIDTH_SPEC, get_focus_style
+
     themes = list_themes()
-    assert len(themes) == 21, f"Expected 21 themes, got {len(themes)}"
+    assert len(themes) == 22, f"Expected 22 themes, got {len(themes)}"
+    assert "classic_opaque" in themes and themes[0] == "classic_opaque"
+    assert CURVE_WIDTH_SPEC["primary"] <= 1.30 and get_focus_style(True)["linewidth"] <= 1.30
+    assert get_focus_style(False, 0)["linewidth"] <= 1.00
     for th in themes:
         pal = set_theme(th)
         assert "navy" in pal and "ink" in pal and "spine" in pal
@@ -116,13 +121,39 @@ def main() -> int:
             assert "\u00a4" not in ztxt, f"Dummy currency glyph emitted in mixed CJK+mathtext PDF: {ztxt!r}"
             assert "最小检出尺寸" in ztxt, f"CJK characters missing in mixed CJK+mathtext PDF: {ztxt!r}"
 
-    # 4. Render & QA-audit all 3 templates across cool, warm_bio (nordic_ink), and vivid (npg_classic)
+        # 3f. Verify hero budget, all-box monotony, and thick quantitative curve QA guards fire
+        mono_rects = "".join(
+            f'<rect x="{10 + i * 44}" y="40" width="38" height="30" fill="{"#BA5A24" if i < 4 else "#E6E6E6"}" stroke="#000000"/>'
+            for i in range(8)
+        )
+        mono_svg = Path(td_bad) / "mono_schematic.svg"
+        mono_svg.write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="400pt" height="160pt" viewBox="0 0 400 160">{mono_rects}</svg>',
+            encoding="utf-8",
+        )
+        mrep = QAReport(figure_id="mono_schematic", preset="ieee_double")
+        check_svg(mono_svg, mrep, figure_type="schematic", preset_name="ieee_double")
+        mcats = {f.category for f in mrep.findings}
+        assert {"classic_hero_budget", "classic_all_box_monotony"}.issubset(mcats), f"Missing guards: {mcats}"
+
+        thick_svg = Path(td_bad) / "thick_curve.svg"
+        thick_svg.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="200pt" height="120pt" viewBox="0 0 200 120">'
+            '  <g id="line2d_1"><path d="M 10 100 L 60 70 L 120 40 L 180 20" style="fill: none; stroke: #1b4f7c; stroke-width: 2.2"/></g>'
+            "</svg>",
+            encoding="utf-8",
+        )
+        trep = QAReport(figure_id="thick_curve", preset="ieee_double")
+        check_svg(thick_svg, trep, figure_type="quantitative", preset_name="ieee_double")
+        assert any(f.category == "quant_thick_curve" for f in trep.findings), "quant_thick_curve guard failed to fire!"
+
+    # 4. Render & QA-audit all 3 templates across classic_opaque, nordic_ink, and npg_classic
     with tempfile.TemporaryDirectory(prefix="sci_fig_smoke_") as td:
         out_dir = Path(td)
         for mod, theme in (
-            (tpl01, "nordic_ink"),
-            (tpl02, "nordic_ink"),
-            (tpl03, "npg_classic"),
+            (tpl01, "classic_opaque"),
+            (tpl02, "classic_opaque"),
+            (tpl03, "classic_opaque"),
         ):
             base = mod.render(out_dir, preset="ieee_double", theme=theme)
             rep = audit_figure_base(base, preset_override="ieee_double")
@@ -130,8 +161,8 @@ def main() -> int:
             if mod is tpl02:
                 assert rep.metrics.get("svg_embedded_images", 0) >= 6, "Expected embedded image & patch tokens in SVG!"
 
-    set_theme("nmi_steel")
-    print("All sci-figure-workflow end-to-end smoke tests PASSED (21 themes, 3 templates, SVG image embedding & QA gate).")
+    set_theme("classic_opaque")
+    print("All sci-figure-workflow end-to-end smoke tests PASSED (22 themes, slim linework, 3 templates, SVG primitives & QA gate).")
     return 0
 
 

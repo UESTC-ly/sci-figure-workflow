@@ -177,6 +177,8 @@ _STYLE_PROP_RE = {
     "font-family": re.compile(r"(?:^|;)\s*font-family\s*:\s*([^;]+)", re.IGNORECASE),
     "fill-opacity": re.compile(r"(?:^|;)\s*fill-opacity\s*:\s*([^;]+)", re.IGNORECASE),
     "opacity": re.compile(r"(?:^|;)\s*opacity\s*:\s*([^;]+)", re.IGNORECASE),
+    "stroke": re.compile(r"(?:^|;)\s*stroke\s*:\s*([^;]+)", re.IGNORECASE),
+    "stroke-width": re.compile(r"(?:^|;)\s*stroke-width\s*:\s*([^;]+)", re.IGNORECASE),
 }
 
 
@@ -199,12 +201,18 @@ def _check_classic_opaque_svg(
     effects: set[str] = set()
     jelly_rects = 0
     slate_inks: set[str] = set()
+    hero_orange_rects = 0
+    module_rects = 0
+    has_non_rect_visual = False
+    vb_w = vb[2] if vb is not None else 0.0
     vb_area = (vb[2] * vb[3]) if (vb is not None and vb[2] > 0 and vb[3] > 0) else 0.0
 
     for elem in root.iter():
         tag = _strip_ns(elem.tag)
         if tag in _SVG_EFFECT_TAGS:
             effects.add(tag)
+        if tag in ("image", "polygon", "circle"):
+            has_non_rect_visual = True
         if tag in ("svg", "text", "tspan"):
             ff = _svg_prop(elem, "font-family")
             for m in _UI_SANS_FONT_RE.finditer(ff):
@@ -227,6 +235,9 @@ def _check_classic_opaque_svg(
             h = _parse_svg_number(elem.attrib.get("height")) or 0.0
             if w < 20.0 or h < 12.0:
                 continue
+            module_rects += 1
+            if fill_raw == "#ba5a24" and w >= 28.0 and h >= 20.0:
+                hero_orange_rects += 1
             rgba_m = _RGBA_RE.search(fill_raw)
             f_op = _parse_svg_number(_svg_prop(elem, "fill-opacity"))
             op = _parse_svg_number(_svg_prop(elem, "opacity"))
@@ -286,6 +297,63 @@ def _check_classic_opaque_svg(
                 "Use pure #000000 for text/borders/main arrows on light ground and #FFFFFF on solid dark hero blocks.",
             )
         )
+    if hero_orange_rects > 3:
+        report.findings.append(
+            Finding(
+                "WARN",
+                "classic_hero_budget",
+                f"Schematic contains {hero_orange_rects} solid focal #BA5A24 hero modules (recommended <= 2-3).",
+                "Reserve #BA5A24 strictly for 1-3 core innovation modules; demote secondary blocks to #E6E6E6 or #FFFFFF.",
+            )
+        )
+    if vb_w >= 320.0 and module_rects >= 8 and not has_non_rect_visual:
+        report.findings.append(
+            Finding(
+                "WARN",
+                "classic_all_box_monotony",
+                f"Wide schematic ({vb_w:.0f} pt, {module_rects} boxes) uses only rectangles with no images, trapezoids, 3D cuboids, or circle operators.",
+                "Break box monotony using embedded_image_box(), classic_trapezoid(), multiscale_cuboid_pyramid(), stacked_ratio_bar(), or classic_circle_op().",
+            )
+        )
+
+
+def _check_quant_curve_widths(root: ET.Element, report: QAReport, max_lw_pt: float = 1.65) -> None:
+    """Warn when multi-vertex data line curves exceed crisp publication stroke widths."""
+    thick: list[float] = []
+
+    def _walk(elem: ET.Element, in_legend: bool, in_line2d: bool) -> None:
+        tag = _strip_ns(elem.tag)
+        eid = elem.attrib.get("id", "")
+        leg = in_legend or eid.startswith("legend_")
+        l2d = in_line2d or eid.startswith("line2d_")
+        if tag == "path" and l2d and not leg:
+            fill = _svg_prop(elem, "fill").lower()
+            stroke = _svg_prop(elem, "stroke").lower()
+            sw = _parse_svg_number(_svg_prop(elem, "stroke-width"))
+            d = elem.attrib.get("d", "")
+            # Multi-vertex continuous data curves (>= 3 M/L vertices); skip white halo strokes and 2-point ticks/stems
+            verts = len(re.findall(r"[ML]\s*-?\d", d))
+            if (
+                fill in ("", "none")
+                and stroke not in ("", "none", "#fff", "#ffffff", "white")
+                and sw is not None
+                and sw > max_lw_pt
+                and verts >= 3
+            ):
+                thick.append(round(sw, 2))
+        for child in elem:
+            _walk(child, leg, l2d)
+
+    _walk(root, False, False)
+    if thick:
+        report.findings.append(
+            Finding(
+                "WARN",
+                "quant_thick_curve",
+                f"Detected {len(thick)} data curve(s) thicker than {max_lw_pt:.2f} pt (max {max(thick):.2f} pt).",
+                "Use crisp publication linewidths from CURVE_WIDTH_SPEC (primary 1.05-1.25 pt, secondary 0.78-1.00 pt).",
+            )
+        )
 
 
 def check_svg(
@@ -309,6 +377,8 @@ def check_svg(
     vb = _parse_viewbox(root.attrib.get("viewBox"))
     if figure_type == "schematic" and preset_name != "ppt_16x9":
         _check_classic_opaque_svg(root, vb, report)
+    elif figure_type == "quantitative" and preset_name != "ppt_16x9":
+        _check_quant_curve_widths(root, report)
     if vb is None:
         report.findings.append(Finding("ERROR", "svg", "SVG missing explicit viewBox attribute."))
     if not root.attrib.get("width") or not root.attrib.get("height"):
@@ -484,6 +554,15 @@ def check_pdf(pdf_path: Path, report: QAReport, preset_name: str | None) -> None
                             Finding("ERROR", "pdf_clipping", f"Text '{txt[:30]}' clipped outside page boundary {tuple(round(v, 1) for v in bbox)}.")
                         )
 
+                    if "\u00a4" in txt or "\ufffd" in txt:
+                        report.findings.append(
+                            Finding(
+                                "ERROR",
+                                "pdf_dummy_glyph",
+                                f"Missing-font substitution glyph detected in PDF text: '{txt[:36]}'",
+                                "Ensure apply_preset() runs before creating figures so mixed CJK + mathtext font fallback is active.",
+                            )
+                        )
                     if IN_CANVAS_TITLE_PATTERN.match(txt):
                         report.findings.append(Finding("ERROR", "anti_saas", f"In-canvas figure title detected in PDF: '{txt[:40]}'"))
                     if CREDIT_PATTERN.search(txt):
