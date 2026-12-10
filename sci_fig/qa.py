@@ -164,7 +164,137 @@ def _check_in_canvas_prose(txt: str, source_tag: str, report: QAReport) -> None:
         )
 
 
-def check_svg(svg_path: Path, report: QAReport) -> None:
+_UI_SANS_FONT_RE = re.compile(
+    r"\b(PingFang\s+(?:SC|TC|HK)|Hiragino\s+Sans\s+GB|Helvetica\s+Neue|Calibri|Microsoft\s+YaHei|Segoe\s+UI|Arial)\b",
+    re.IGNORECASE,
+)
+_FAKE_UNICODE_SCRIPT_RE = re.compile(r"[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎⁺⁻⁼⁽⁾]")
+_SVG_EFFECT_TAGS = frozenset({"feDropShadow", "feGaussianBlur", "linearGradient", "radialGradient"})
+_WEB_SLATE_INK_HEX = frozenset({"#1E293B", "#334155", "#475569", "#1F2937", "#374151", "#4B5563"})
+_RGBA_RE = re.compile(r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([0-9]*\.?[0-9]+)\s*\)", re.IGNORECASE)
+_STYLE_PROP_RE = {
+    "fill": re.compile(r"(?:^|;)\s*fill\s*:\s*([^;]+)", re.IGNORECASE),
+    "font-family": re.compile(r"(?:^|;)\s*font-family\s*:\s*([^;]+)", re.IGNORECASE),
+    "fill-opacity": re.compile(r"(?:^|;)\s*fill-opacity\s*:\s*([^;]+)", re.IGNORECASE),
+    "opacity": re.compile(r"(?:^|;)\s*opacity\s*:\s*([^;]+)", re.IGNORECASE),
+}
+
+
+def _svg_prop(elem: ET.Element, name: str) -> str:
+    val = elem.attrib.get(name)
+    if val is not None:
+        return val.strip()
+    m = _STYLE_PROP_RE[name].search(elem.attrib.get("style", ""))
+    return m.group(1).strip() if m else ""
+
+
+def _check_classic_opaque_svg(
+    root: ET.Element,
+    vb: tuple[float, float, float, float] | None,
+    report: QAReport,
+) -> None:
+    """Enforce `Classic Opaque Serif Academic` rules on publication schematic SVGs."""
+    ui_fonts: set[str] = set()
+    fake_scripts: list[str] = []
+    effects: set[str] = set()
+    jelly_rects = 0
+    slate_inks: set[str] = set()
+    vb_area = (vb[2] * vb[3]) if (vb is not None and vb[2] > 0 and vb[3] > 0) else 0.0
+
+    for elem in root.iter():
+        tag = _strip_ns(elem.tag)
+        if tag in _SVG_EFFECT_TAGS:
+            effects.add(tag)
+        if tag in ("svg", "text", "tspan"):
+            ff = _svg_prop(elem, "font-family")
+            for m in _UI_SANS_FONT_RE.finditer(ff):
+                ui_fonts.add(m.group(1))
+        if tag == "text":
+            txt = "".join(elem.itertext())
+            if _FAKE_UNICODE_SCRIPT_RE.search(txt):
+                fake_scripts.append(txt.strip()[:36])
+        if tag in ("rect", "path", "circle", "ellipse", "polygon", "polyline", "line", "text", "tspan"):
+            blob = " ".join(elem.attrib.get(a, "") for a in ("fill", "stroke", "style"))
+            for m in HEX_COLOR_PATTERN.finditer(blob):
+                hx = f"#{m.group(1).upper()}"
+                if hx in _WEB_SLATE_INK_HEX:
+                    slate_inks.add(hx)
+        if tag == "rect":
+            fill_raw = _svg_prop(elem, "fill").lower()
+            if fill_raw in ("", "none", "#fff", "#ffffff", "white"):
+                continue
+            w = _parse_svg_number(elem.attrib.get("width")) or 0.0
+            h = _parse_svg_number(elem.attrib.get("height")) or 0.0
+            if w < 20.0 or h < 12.0:
+                continue
+            rgba_m = _RGBA_RE.search(fill_raw)
+            f_op = _parse_svg_number(_svg_prop(elem, "fill-opacity"))
+            op = _parse_svg_number(_svg_prop(elem, "opacity"))
+            if (rgba_m and float(rgba_m.group(1)) < 0.90) or (f_op is not None and f_op < 0.90) or (op is not None and op < 0.90):
+                jelly_rects += 1
+                continue
+            if vb_area > 0 and (w * h) / vb_area >= 0.18:
+                hm = HEX_COLOR_PATTERN.search(fill_raw)
+                if hm:
+                    h6 = hm.group(1)
+                    _, s, v = colorsys.rgb_to_hsv(int(h6[0:2], 16) / 255.0, int(h6[2:4], 16) / 255.0, int(h6[4:6], 16) / 255.0)
+                    if v >= 0.88 and s <= 0.30:
+                        jelly_rects += 1
+
+    if ui_fonts:
+        report.findings.append(
+            Finding(
+                "ERROR",
+                "classic_ui_font",
+                f"UI sans-serif font(s) detected in schematic SVG: {', '.join(sorted(ui_fonts))}",
+                "Use primitives.FONT_SERIF (Times New Roman first, Songti SC for CJK fallback).",
+            )
+        )
+    if fake_scripts:
+        report.findings.append(
+            Finding(
+                "ERROR",
+                "classic_fake_script",
+                f"Unicode pseudo-sub/superscript glyph(s) found in SVG text: {fake_scripts[0]!r} ({len(fake_scripts)} node(s))",
+                "Replace Unicode sub/superscript glyphs (e.g. ₃, ₀, ⁺) with primitives.svg_sub() / svg_sup() (<tspan baseline-shift>).",
+            )
+        )
+    if effects:
+        report.findings.append(
+            Finding(
+                "ERROR",
+                "classic_svg_effects",
+                f"Disallowed drop-shadow/blur/gradient SVG effect(s) in schematic: {', '.join(sorted(effects))}",
+                "Use flat opaque fills (opacity=1) with crisp #000000 borders per STYLE_PROFILE_CLASSIC_OPAQUE.md.",
+            )
+        )
+    if jelly_rects > 0:
+        report.findings.append(
+            Finding(
+                "ERROR",
+                "classic_jelly_backdrop",
+                f"Detected {jelly_rects} translucent module rect(s) or large faint-tinted backdrop swimlane(s) (>=18% canvas).",
+                "Keep canvas solid #FFFFFF; replace tinted swimlanes with whitespace, dashed_divider(), or white-interior repeat_frame().",
+            )
+        )
+    if slate_inks:
+        report.findings.append(
+            Finding(
+                "WARN",
+                "classic_slate_ink",
+                f"Low-contrast web slate ink color(s) detected in schematic SVG: {', '.join(sorted(slate_inks))}",
+                "Use pure #000000 for text/borders/main arrows on light ground and #FFFFFF on solid dark hero blocks.",
+            )
+        )
+
+
+def check_svg(
+    svg_path: Path,
+    report: QAReport,
+    *,
+    figure_type: str | None = None,
+    preset_name: str | None = None,
+) -> None:
     if not svg_path.is_file():
         report.findings.append(Finding("WARN", "svg", f"SVG file not found: {svg_path.name}"))
         return
@@ -177,6 +307,8 @@ def check_svg(svg_path: Path, report: QAReport) -> None:
         return
 
     vb = _parse_viewbox(root.attrib.get("viewBox"))
+    if figure_type == "schematic" and preset_name != "ppt_16x9":
+        _check_classic_opaque_svg(root, vb, report)
     if vb is None:
         report.findings.append(Finding("ERROR", "svg", "SVG missing explicit viewBox attribute."))
     if not root.attrib.get("width") or not root.attrib.get("height"):
@@ -561,7 +693,7 @@ def audit_figure_base(
 
     fig_type = meta.get("figure_type") if meta else "quantitative"
     if fig_type != "qualitative" or svg_path.is_file():
-        check_svg(svg_path, report)
+        check_svg(svg_path, report, figure_type=fig_type, preset_name=preset_name)
     check_pdf(pdf_path, report, preset_name)
     check_png(png_path, report, preset_name)
     return report

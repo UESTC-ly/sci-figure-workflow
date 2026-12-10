@@ -2,7 +2,7 @@
 
 An AI-first, QA-gated scientific figure generation skill and Python engine (`sci_fig`) for **Claude Code**, **OpenAI Codex**, **Google Antigravity**, and standalone Python research pipelines.
 
-Distilled from **20 real Open-Access figures** across *Nature*, *Nature Machine Intelligence*, *IEEE TPAMI*, *IJCV*, *NeurIPS*, *ICML*, and *CVPR*, `sci-figure-workflow` eliminates AI "SaaS-card / PPT-infographic / all-bar-chart" habits and enforces publication-grade typography, **21 one-click switchable venue color themes**, **real-image-embedded vector neural architecture SVGs**, **1.5 pt multi-panel alignment**, **SHA-256 data provenance**, and **automated PyMuPDF + SVG quality assurance**.
+Distilled from **27 real Open-Access figures** across *Nature*, *Nature Machine Intelligence*, *IEEE TPAMI*, *IJCV*, *ICCV*, *CVPR*, *NeurIPS*, *ICML*, and *ICRA*, `sci-figure-workflow` eliminates AI "translucent jelly-box / SaaS-card / PingFang UI font / all-bar-chart" habits. Its default architecture aesthetic (`Classic Opaque Serif Academic`, detailed in [`references/STYLE_PROFILE_CLASSIC_OPAQUE.md`](references/STYLE_PROFILE_CLASSIC_OPAQUE.md)) combines pure white grounds, opaque flat black-bordered blocks, single-point burnt-orange/crimson highlights, and unified `Times New Roman` (+ `Songti SC` for CJK) serif typography — alongside **21 one-click switchable venue color themes**, **real-image-embedded vector neural architecture SVGs**, **1.5 pt multi-panel alignment**, **SHA-256 data provenance**, and **automated PyMuPDF + SVG quality assurance**.
 
 ---
 
@@ -11,10 +11,13 @@ Distilled from **20 real Open-Access figures** across *Nature*, *Nature Machine 
 ### 1. 21 Built-in Switchable Publication Themes (14 Muted + 7 Classic Journal Vivid)
 ![21 Publication Palette Themes](references/palette_themes_showcase.png)
 
-### 2. 15 Curated Computer Vision & Neural Network Top-Venue Reference Benchmarks
+### 2. Preferred `Classic Opaque Serif Academic` Architecture Anchors (12 Zero-Jelly Benchmarks)
+![Classic Opaque Serif Academic Style Gallery](references/classic_opaque_style_gallery.png)
+
+### 3. 22 Curated Computer Vision & Neural Network Top-Venue Reference Benchmarks
 ![CS & Neural Network Top-Venue Gallery](references/cs_nn_references_gallery.png)
 
-*(Full 20-figure analysis, DOIs/arXiv IDs, and the 9 core design rules are documented in [`references/REFERENCES.md`](references/REFERENCES.md).)*
+*(Full 27-figure analysis, DOIs/arXiv IDs, and the 10 core design rules are documented in [`references/REFERENCES.md`](references/REFERENCES.md); the complete 9-dimension architecture & typography profile lives in [`references/STYLE_PROFILE_CLASSIC_OPAQUE.md`](references/STYLE_PROFILE_CLASSIC_OPAQUE.md).)*
 
 ---
 

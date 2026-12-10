@@ -39,22 +39,22 @@ class PresetSpec:
 
 
 _ZH_FONTS = (
-    "Songti SC",
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "STHeiti",
-    "Noto Sans CJK SC",
     "Times New Roman",
-    "DejaVu Sans",
+    "STIXGeneral",
+    "Songti SC",
+    "SimSun",
+    "STSong",
+    "Noto Serif CJK SC",
+    "DejaVu Serif",
 )
 
 PRESETS: dict[str, PresetSpec] = {
     "thesis_cn": PresetSpec(
         name="thesis_cn",
-        description="Chinese Master/PhD Thesis full-width (16.1 cm), Word + 600 DPI PNG + vector PDF/SVG",
+        description="Chinese Master/PhD Thesis full-width (16.1 cm), Times New Roman + Songti serif, 600 DPI PNG + vector PDF/SVG",
         width_cm=16.1,
         default_height_cm=7.2,
-        font_family="sans-serif",
+        font_family="serif",
         font_list=_ZH_FONTS,
         mathtext_fontset="stix",
         base_font_pt=8.5,
@@ -72,10 +72,10 @@ PRESETS: dict[str, PresetSpec] = {
     ),
     "thesis_cn_single": PresetSpec(
         name="thesis_cn_single",
-        description="Chinese Master/PhD Thesis half-width / compact module (8.0 cm)",
+        description="Chinese Master/PhD Thesis half-width / compact module (8.0 cm), Times New Roman + Songti serif",
         width_cm=8.0,
         default_height_cm=6.2,
-        font_family="sans-serif",
+        font_family="serif",
         font_list=_ZH_FONTS,
         mathtext_fontset="stix",
         base_font_pt=8.0,

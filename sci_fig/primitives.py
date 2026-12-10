@@ -1,13 +1,17 @@
-"""Top-venue (CVPR / NeurIPS / ICML / TPAMI / IJCV) vector & image-embedded SVG primitives.
+"""Top-venue (CVPR / ICCV / NeurIPS / ICML / TPAMI / IJCV / ICRA) vector & image-embedded SVG primitives.
 
-Inspired by Vision Mamba (ICML'24), MambaVision (CVPR'25), VMamba (NeurIPS'24),
-InternImage (TPAMI'23), LiDAR-3D (IJCV'25), OverLoCK (CVPR'25), and YOLOv10 (NeurIPS'24):
-- Theme-synced soft pastel fills with crisp dark-ink borders (`sync_pastel_from_palette()`).
-- First-class real-image embedding (`embedded_image_box`, `patch_token_strip`) via lossless
-  inline base64 PNG data-URIs so neural architecture diagrams anchor abstract tensors in
-  authentic input frames, sliced patch tokens, physical feature maps, and prediction heatmaps.
-- Proportional spatial geometry: isometric 3D feature cuboids, downsampling trapezoids,
-  and minimalist circle operators (C, +, ⊙, ⊗, σ).
+Default aesthetic follows `references/STYLE_PROFILE_CLASSIC_OPAQUE.md` (YOLOv10 NeurIPS'24,
+InternImage TPAMI'23, RobustDet IJCV'25, BEVFusion ICRA'23, RepViT CVPR'24, Swin ICCV'21,
+RepVGG/RepLKNet/UniRepLKNet):
+- Pure `#FFFFFF` canvas without translucent jelly-colored backdrop swimlanes.
+- Opaque dual-register fills (`CLASSIC_OPAQUE_COLORS`): high-contrast solid dark hero blocks with
+  bold `#FFFFFF` text for macro frameworks, or crisp flat light pastel fills with pure `#000000`
+  borders and single-point crimson (`#A62020`) accents for micro operator diagrams.
+- Unified academic serif stack (`FONT_SERIF`: Times New Roman first, Songti SC for CJK fallback)
+  with true `<tspan baseline-shift>` subscripts/superscripts (`svg_sub`, `svg_sup`) instead of
+  Unicode subscript glyphs.
+- Grid-free 3-face flat isometric 3D cuboids (`flat_isometric_cuboid`), sharp trapezoids,
+  minimalist white circle operators (`C`, `+`, `⊙`, `⊗`, `∪`), and inline base64 real images.
 """
 
 from __future__ import annotations
@@ -69,8 +73,32 @@ def sync_pastel_from_palette(pal: dict[str, str] | None = None) -> dict[str, str
 
 sync_pastel_from_palette()
 
-FONT_SANS = "'PingFang SC', 'Helvetica Neue', 'Arial', 'Noto Sans CJK SC', sans-serif"
-FONT_SERIF = "'Times New Roman', 'STIXGeneral', 'Songti SC', serif"
+# Verified QA-compliant (HSV S <= 0.82) opaque tokens for `Classic Opaque Serif Academic` style.
+CLASSIC_OPAQUE_COLORS: dict[str, str] = {
+    "black": "#000000",
+    "white": "#FFFFFF",
+    "gray_dash": "#595959",
+    "crimson": "#A62020",
+    "crimson_dark": "#8B1A1A",
+    "crimson_fill": "#F6C8C8",
+    "hero_orange": "#BA5A24",
+    "hero_navy": "#1B4F7C",
+    "hero_olive": "#4A7734",
+    "fill_blue": "#DCE8F7",
+    "fill_blue_top": "#EEF5FC",
+    "fill_blue_side": "#9ABCE0",
+    "fill_peach": "#FDE4D0",
+    "fill_yellow": "#FFEBA1",
+    "fill_lavender": "#DDD9F3",
+    "fill_green": "#D9ECD0",
+    "fill_gray": "#E6E6E6",
+    "fill_gray_top": "#F5F5F5",
+    "fill_gray_side": "#BEBEBE",
+    "accent_orange": "#F2A365",
+}
+
+FONT_SANS = "'PingFang SC', 'Helvetica Neue', 'Arial', 'Noto Sans CJK SC', sans-serif"  # ppt_16x9 slides only
+FONT_SERIF = "'Times New Roman', 'Songti SC', 'STIXGeneral', 'SimSun', serif"
 
 
 def svg_defs_arrows(stroke: str | None = None) -> list[str]:
@@ -378,3 +406,301 @@ def ortho_arrow(
 def junction_dot(cx: float, cy: float, r: float = 1.6, color: str | None = None) -> str:
     col = color or INK
     return f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{col}"/>'
+
+
+def svg_math_italic(text: str) -> str:
+    """Wrap scalar/tensor variable text in SVG italic tspan."""
+    return f'<tspan font-style="italic">{escape(text)}</tspan>'
+
+
+def svg_sub(base_svg: str, sub_text: str, base_pt: float, *, italic: bool = False) -> str:
+    """Emit a true SVG baseline-shifted subscript (>= 4.82 pt); avoids Unicode subscript glitches."""
+    st = ' font-style="italic"' if italic else ""
+    sub_pt = max(base_pt * 0.72, 4.82)
+    return f'{base_svg}<tspan font-size="{sub_pt:.2f}" baseline-shift="-24%"{st}>{escape(sub_text)}</tspan>'
+
+
+def svg_sup(base_svg: str, sup_text: str, base_pt: float, *, italic: bool = False) -> str:
+    """Emit a true SVG baseline-shifted superscript (>= 4.82 pt); avoids Unicode superscript glitches."""
+    st = ' font-style="italic"' if italic else ""
+    sup_pt = max(base_pt * 0.72, 4.82)
+    return f'{base_svg}<tspan font-size="{sup_pt:.2f}" baseline-shift="34%"{st}>{escape(sup_text)}</tspan>'
+
+
+def flat_isometric_cuboid(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    depth: float = 4.2,
+    *,
+    front: str = "#DCE8F7",
+    top: str = "#EEF5FC",
+    side: str = "#9ABCE0",
+    stroke: str = "#000000",
+    stroke_w: float = 0.78,
+) -> list[str]:
+    """RobustDet-style grid-free 3-face flat-shaded isometric 3D feature cuboid."""
+    dx, dy = depth, -depth * 0.72
+    top_pts = f"{x:.2f},{y:.2f} {x + dx:.2f},{y + dy:.2f} {x + w + dx:.2f},{y + dy:.2f} {x + w:.2f},{y:.2f}"
+    side_pts = f"{x + w:.2f},{y:.2f} {x + w + dx:.2f},{y + dy:.2f} {x + w + dx:.2f},{y + h + dy:.2f} {x + w:.2f},{y + h:.2f}"
+    return [
+        f'  <polygon points="{top_pts}" fill="{top}" stroke="{stroke}" stroke-width="{stroke_w:.2f}" stroke-linejoin="round"/>',
+        f'  <polygon points="{side_pts}" fill="{side}" stroke="{stroke}" stroke-width="{stroke_w:.2f}" stroke-linejoin="round"/>',
+        f'  <rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" fill="{front}" stroke="{stroke}" stroke-width="{stroke_w:.2f}" stroke-linejoin="round"/>',
+    ]
+
+
+def dashed_divider(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    *,
+    color: str = "#000000",
+    stroke_w: float = 0.76,
+    dash: str = "3.6,2.6",
+) -> str:
+    """YOLOv10 / RepViT / Swin pure-line dashed divider replacing tinted backdrop swimlanes."""
+    return (
+        f'  <line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
+        f'stroke="{color}" stroke-width="{stroke_w:.2f}" stroke-dasharray="{dash}"/>'
+    )
+
+
+def svg_canvas_open(w_pt: float, h_pt: float, *, font_family: str = FONT_SERIF) -> list[str]:
+    """Open an exact 1:1 printed-point pure-white SVG canvas for Classic Opaque schematics."""
+    return [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w_pt:.2f}pt" height="{h_pt:.2f}pt" '
+        f'viewBox="0 0 {w_pt:.2f} {h_pt:.2f}" style="background:#FFFFFF;font-family:{font_family};">',
+        f'  <rect x="0" y="0" width="{w_pt:.2f}" height="{h_pt:.2f}" fill="#FFFFFF"/>',
+    ]
+
+
+def svg_defs_classic_arrows() -> list[str]:
+    """Sharp concave filled arrowheads: #ak (black), #ar (crimson #A62020), #ag (gray #595959)."""
+    specs = (("ak", "#000000"), ("ar", "#A62020"), ("ag", "#595959"))
+    out = ["  <defs>"]
+    for mid, col in specs:
+        out.append(
+            f'    <marker id="{mid}" viewBox="0 0 8 6" refX="7.0" refY="3.0" '
+            f'markerWidth="4.6" markerHeight="3.6" orient="auto-start-reverse">'
+            f'<path d="M 0.4 0.5 L 7.4 3.0 L 0.4 5.5 L 1.8 3.0 Z" fill="{col}"/></marker>'
+        )
+    out.append("  </defs>")
+    return out
+
+
+def svg_text(
+    x: float,
+    y: float,
+    inner_svg: str,
+    *,
+    size: float = 6.2,
+    color: str = "#000000",
+    weight: int = 400,
+    anchor: str = "middle",
+    font_family: str = FONT_SERIF,
+) -> str:
+    """Emit unified academic serif SVG text (pure black default, inline tspan markup allowed)."""
+    return (
+        f'  <text x="{x:.2f}" y="{y:.2f}" text-anchor="{anchor}" '
+        f'font-family="{font_family}" font-size="{size:.2f}" font-weight="{weight}" '
+        f'fill="{color}">{inner_svg}</text>'
+    )
+
+
+def classic_box(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    fill: str = "#FFFFFF",
+    stroke: str = "#000000",
+    stroke_w: float = 0.88,
+    rx: float = 2.4,
+    dashed: bool = False,
+    dash: str = "3.0,2.2",
+) -> str:
+    """Opaque crisp-bordered rectangular block (zero drop shadow, zero translucency)."""
+    da = f' stroke-dasharray="{dash}"' if dashed else ""
+    return (
+        f'  <rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
+        f'rx="{rx:.2f}" ry="{rx:.2f}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="{stroke_w:.2f}"{da}/>'
+    )
+
+
+def classic_trapezoid(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    inset: float = 6.0,
+    fill: str = "#1B4F7C",
+    stroke: str = "#000000",
+    stroke_w: float = 0.92,
+) -> str:
+    """RobustDet-style sharp downsampling / RoI sampling trapezoid polygon."""
+    pts = f"{x:.2f},{y:.2f} {x + w:.2f},{y + inset:.2f} {x + w:.2f},{y + h - inset:.2f} {x:.2f},{y + h:.2f}"
+    return (
+        f'  <polygon points="{pts}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="{stroke_w:.2f}" stroke-linejoin="round"/>'
+    )
+
+
+def classic_arrow(
+    points: list[tuple[float, float]],
+    *,
+    color: str = "#000000",
+    stroke_w: float = 0.88,
+    dashed: bool = False,
+    marker_end: str | None = "auto",
+    marker_start: str | None = None,
+    halo: bool = False,
+) -> list[str]:
+    """Orthogonal sharp arrow with semantic marker routing and optional white crossover halo."""
+    d = "M " + " L ".join(f"{px:.2f} {py:.2f}" for px, py in points)
+    if marker_end == "auto":
+        low = color.upper()
+        marker_end = "ar" if low in ("#A62020", "#8B1A1A") else ("ag" if low == "#595959" else "ak")
+    da = ' stroke-dasharray="3.0,2.1"' if dashed else ""
+    me = f' marker-end="url(#{marker_end})"' if marker_end else ""
+    ms = f' marker-start="url(#{marker_start})"' if marker_start else ""
+    out: list[str] = []
+    if halo:
+        out.append(
+            f'  <path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="{stroke_w + 2.0:.2f}" '
+            f'stroke-linejoin="miter" stroke-linecap="butt"/>'
+        )
+    out.append(
+        f'  <path d="{d}" fill="none" stroke="{color}" stroke-width="{stroke_w:.2f}" '
+        f'stroke-linejoin="miter" stroke-linecap="butt"{da}{ms}{me}/>'
+    )
+    return out
+
+
+def classic_circle_op(
+    cx: float,
+    cy: float,
+    symbol_svg: str,
+    *,
+    r: float = 5.8,
+    size: float = 8.4,
+    dy: float = 2.7,
+    stroke: str = "#000000",
+    stroke_w: float = 0.92,
+) -> list[str]:
+    """YOLOv10 / Swin pure-white bold operator circle (+, ⊕, ⊙, ⊗, C, ∪)."""
+    return [
+        f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="#FFFFFF" stroke="{stroke}" stroke-width="{stroke_w:.2f}"/>',
+        svg_text(cx, cy + dy, symbol_svg, size=size, color=stroke, weight=700),
+    ]
+
+
+def repeat_frame(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    label_svg: str = "",
+    *,
+    rx: float = 4.0,
+    color: str = "#595959",
+    stroke_w: float = 0.88,
+    dash: str = "4.0,2.8",
+    label_pt: float = 5.5,
+) -> list[str]:
+    """White-interior dashed repeat/stage container (never filled with translucent tint)."""
+    out = [classic_box(x, y, w, h, fill="#FFFFFF", stroke=color, stroke_w=stroke_w, rx=rx, dashed=True, dash=dash)]
+    if label_svg:
+        out.append(svg_text(x + w - 5.2, y + h - 4.2, label_svg, size=label_pt, color="#000000", anchor="end"))
+    return out
+
+
+def classic_rule_box(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    title_svg: str,
+    *,
+    rx: float = 2.2,
+    stroke_w: float = 0.95,
+    title_pt: float = 6.6,
+) -> list[str]:
+    """InternImage-style pure-white black-bordered mathematical properties / stacking rules box."""
+    return [
+        classic_box(x, y, w, h, fill="#FFFFFF", stroke="#000000", stroke_w=stroke_w, rx=rx),
+        svg_text(x + w / 2.0, y + 12.2, title_svg, size=title_pt, color="#000000", weight=700),
+        f'  <line x1="{x + 6.5:.2f}" y1="{y + 16.5:.2f}" x2="{x + w - 6.5:.2f}" y2="{y + 16.5:.2f}" '
+        f'stroke="#000000" stroke-width="0.55"/>',
+    ]
+
+
+def classic_legend_capsule(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    rx: float = 3.0,
+    stroke: str = "#000000",
+    stroke_w: float = 0.72,
+    dash: str = "2.8,2.0",
+) -> str:
+    """RobustDet-style compact white dashed-border legend container."""
+    return classic_box(x, y, w, h, fill="#FFFFFF", stroke=stroke, stroke_w=stroke_w, rx=rx, dashed=True, dash=dash)
+
+
+def curly_brace_v(
+    x: float,
+    y0: float,
+    y1: float,
+    *,
+    width: float = 5.5,
+    side: str = "left",
+    color: str = "#000000",
+    stroke_w: float = 0.80,
+) -> str:
+    """InternImage / RepLKNet / UniRepLKNet vertical curly brace spanning [y0, y1]."""
+    ym = 0.5 * (y0 + y1)
+    s = -1.0 if side == "left" else 1.0
+    xm = x + s * width * 0.5
+    xt = x + s * width
+    r = min(width * 0.95, abs(y1 - y0) * 0.22)
+    d = (
+        f"M {x:.2f} {y0:.2f} "
+        f"C {xm:.2f} {y0:.2f}, {xm:.2f} {y0 + r:.2f}, {xm:.2f} {y0 + r:.2f} "
+        f"L {xm:.2f} {ym - r:.2f} "
+        f"C {xm:.2f} {ym:.2f}, {xt:.2f} {ym:.2f}, {xt:.2f} {ym:.2f} "
+        f"C {xt:.2f} {ym:.2f}, {xm:.2f} {ym:.2f}, {xm:.2f} {ym + r:.2f} "
+        f"L {xm:.2f} {y1 - r:.2f} "
+        f"C {xm:.2f} {y1:.2f}, {x:.2f} {y1:.2f}, {x:.2f} {y1:.2f}"
+    )
+    return f'  <path d="{d}" fill="none" stroke="{color}" stroke-width="{stroke_w:.2f}" stroke-linecap="round"/>'
+
+
+def block_reparam_arrow(
+    x: float,
+    y: float,
+    length: float = 22.0,
+    *,
+    shaft_h: float = 4.2,
+    head_w: float = 6.5,
+    head_h: float = 8.8,
+    fill: str = "#FFFFFF",
+    stroke: str = "#000000",
+    stroke_w: float = 0.84,
+) -> str:
+    """RepViT / RepVGG wide block arrow denoting structural re-parameterization or algebraic folding."""
+    x_neck = x + max(length - head_w, 2.0)
+    sh, hh = shaft_h / 2.0, head_h / 2.0
+    pts = (
+        f"{x:.2f},{y - sh:.2f} {x_neck:.2f},{y - sh:.2f} {x_neck:.2f},{y - hh:.2f} "
+        f"{x + length:.2f},{y:.2f} {x_neck:.2f},{y + hh:.2f} {x_neck:.2f},{y + sh:.2f} "
+        f"{x:.2f},{y + sh:.2f}"
+    )
+    return f'  <polygon points="{pts}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_w:.2f}" stroke-linejoin="miter"/>'

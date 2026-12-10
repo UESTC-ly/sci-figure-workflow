@@ -111,7 +111,12 @@ if __name__ == "__main__":
 '''
 
 SCHEMATIC_SKELETON = '''#!/usr/bin/env python3
-"""Publication vector/image-embedded architecture SVG: {fig_id}."""
+"""Classic Opaque Serif Academic vector architecture SVG: {fig_id}.
+
+Follows `references/STYLE_PROFILE_CLASSIC_OPAQUE.md`: pure white ground (zero translucent
+jelly backdrops), opaque flat blocks with crisp #000000 strokes, single-point burnt-orange/
+crimson focal accents, grid-free 3D cuboids, and unified Times New Roman (+ Songti SC) serif.
+"""
 
 from __future__ import annotations
 
@@ -120,38 +125,47 @@ from pathlib import Path
 
 from PIL import Image
 
-from sci_fig import PALETTE, export_svg_document, get_preset, primitives as P, set_theme
+from sci_fig import export_svg_document, get_preset, primitives as P
 from sci_fig.qa import audit_figure_base
 
 PT_PER_CM = 72.0 / 2.54
+C = P.CLASSIC_OPAQUE_COLORS
 
 CAPTION = (
-    "TODO: Describe the overall architecture flow, embedded real input/output thumbnails, "
-    "spatial tensor scales, and operator symbols in direct academic prose."
+    "TODO: Describe the architecture stages (a)-(b), embedded real input/output thumbnails, "
+    "spatial tensor scales, and arrow semantics in direct academic prose."
 )
 
 
-def render(out_dir: Path, preset: str = "{preset}", theme: str = "{theme}") -> Path:
-    set_theme(theme)
+def render(out_dir: Path, preset: str = "{preset}") -> Path:
     spec = get_preset(preset)
-    w_cm, h_cm = spec.width_cm, 6.4
-    W, H = w_cm * PT_PER_CM, h_cm * PT_PER_CM
+    w_cm, h_cm = spec.width_cm, 6.2
+    W, H = w_cm * PT_PER_CM, h_cm * PT_PER_CM  # exact 1:1 printed pt coordinate space
+    mi, sub = P.svg_math_italic, P.svg_sub
 
     # Replace with real dataset image crop via Image.open(...)
-    sample_img = Image.new("RGB", (96, 96), (218, 224, 232))
+    sample_img = Image.new("RGB", (96, 96), (205, 210, 216))
 
     svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{{W:.2f}}pt" height="{{H:.2f}}pt" '
-        f'viewBox="0 0 {{W:.2f}} {{H:.2f}}" style="background:#FFFFFF;font-family:{{P.FONT_SERIF}};">',
-        *P.svg_defs_arrows(),
-        *P.zone_backdrop(6.0, 6.0, W - 12.0, H - 12.0, title="(a) Architecture Overview"),
-        *P.embedded_image_box(20.0, 38.0, 44.0, 44.0, sample_img),
-        *P.op_block(86.0, 46.0, 62.0, 28.0, "Stage 1", sub_svg="H/4 × W/4", fill=P.PASTEL["mod_2d"]),
-        *P.trapezoid_block(166.0, 46.0, 26.0, 28.0, 20.0, "↓2×", fill=P.PASTEL["op_warm"]),
-        *P.op_block(210.0, 50.0, 68.0, 20.0, "Core Module", fill=P.PASTEL["mod_r3d"], stroke=PALETTE["navy"], stroke_w=1.1),
-        P.ortho_arrow([(64.0, 60.0), (85.0, 60.0)]),
-        P.ortho_arrow([(148.0, 60.0), (165.0, 60.0)]),
-        P.ortho_arrow([(192.0, 60.0), (209.0, 60.0)]),
+        *P.svg_canvas_open(W, H),
+        *P.svg_defs_classic_arrows(),
+        *P.embedded_image_box(16.0, 42.0, 42.0, 42.0, sample_img, stroke=C["black"], stroke_w=0.82),
+        P.svg_text(37.0, 36.5, f"{{sub(mi('I'), 'in', 6.0)}}", size=6.0, weight=700),
+        P.classic_trapezoid(74.0, 40.0, 44.0, 46.0, inset=7.0, fill=C["hero_navy"]),
+        P.svg_text(95.0, 65.0, "Backbone", size=5.8, color=C["white"], weight=700),
+        P.classic_box(134.0, 40.0, 58.0, 46.0, fill=C["hero_orange"], stroke_w=1.02, rx=4.6),
+        P.svg_text(163.0, 61.5, "Core Module", size=6.0, color=C["white"], weight=700),
+        P.svg_text(163.0, 70.5, "(Ours)", size=5.2, color=C["white"]),
+        *P.flat_isometric_cuboid(208.0, 48.0, 24.0, 30.0, depth=4.8),
+        P.svg_text(220.0, 65.2, f"{{sub(mi('F'), 'out', 6.0)}}", size=6.0, weight=700),
+        *P.classic_arrow([(58.0, 63.0), (73.2, 63.0)]),
+        *P.classic_arrow([(118.0, 63.0), (133.2, 63.0)]),
+        *P.classic_arrow([(192.0, 63.0), (207.2, 63.0)]),
+        P.classic_legend_capsule(16.0, H - 22.0, 176.0, 15.0),
+        *P.classic_arrow([(26.0, H - 14.5), (44.0, H - 14.5)], color=C["black"]),
+        P.svg_text(48.0, H - 12.5, "Main stream", size=5.2, anchor="start"),
+        *P.classic_arrow([(102.0, H - 14.5), (120.0, H - 14.5)], color=C["crimson"]),
+        P.svg_text(124.0, H - 12.5, "Gating stream", size=5.2, anchor="start"),
         "</svg>",
     ]
 
@@ -172,11 +186,11 @@ def render(out_dir: Path, preset: str = "{preset}", theme: str = "{theme}") -> P
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preset", default="{preset}")
-    parser.add_argument("--theme", default="{theme}", choices=({themes_tuple}))
+    parser.add_argument("--theme", default="{theme}", choices=({themes_tuple}), help="Accepted for CLI parity.")
     parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent / "out")
     parser.add_argument("--qa", action="store_true")
     args = parser.parse_args()
-    out_base = render(args.out_dir, preset=args.preset, theme=args.theme)
+    out_base = render(args.out_dir, preset=args.preset)
     if args.qa:
         report = audit_figure_base(out_base, preset_override=args.preset)
         return 0 if report.passed() else 1

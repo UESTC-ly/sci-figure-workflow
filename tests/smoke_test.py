@@ -18,10 +18,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 from sci_fig import (  # noqa: E402
     assert_panel_alignment,
     create_figure,
+    get_preset,
     list_themes,
     set_theme,
 )
-from sci_fig.qa import QAReport, audit_figure_base, check_caption_text  # noqa: E402
+from sci_fig.new_figure import main as scaffold_main  # noqa: E402
+from sci_fig.qa import QAReport, audit_figure_base, check_caption_text, check_svg  # noqa: E402
 import tpl_01_factorial_and_forest as tpl01  # noqa: E402
 import tpl_02_neural_arch_svg as tpl02  # noqa: E402
 import tpl_03_pareto_and_trajectory as tpl03  # noqa: E402
@@ -52,6 +54,46 @@ def main() -> int:
     bad_rep = QAReport(figure_id="test_bad_caption", preset="thesis_cn")
     check_caption_text("需要客观指出，由于证据边界限制，各方法严禁直接横向排名。", bad_rep)
     assert len(bad_rep.errors) >= 2, "Anti-defensive caption linter failed to catch CYA phrases!"
+
+    # 3b. Verify Chinese thesis presets lock serif stack with Times New Roman before Songti SC
+    for pname in ("thesis_cn", "thesis_cn_single"):
+        sp = get_preset(pname)
+        assert sp.font_family == "serif", f"{pname} must use serif font_family"
+        assert sp.font_list.index("Times New Roman") < sp.font_list.index("Songti SC"), (
+            f"{pname} must order Times New Roman ahead of Songti SC"
+        )
+
+    # 3c. Verify Classic Opaque Serif Academic QA catches all 5 schematic style drifts
+    with tempfile.TemporaryDirectory(prefix="sci_fig_style_gate_") as td_bad:
+        bad_svg = Path(td_bad) / "bad_schematic.svg"
+        bad_svg.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400pt" height="200pt" viewBox="0 0 400 200">'
+            '  <defs><filter id="sh"><feDropShadow dx="1" dy="1" stdDeviation="2"/></filter></defs>'
+            '  <rect x="4" y="4" width="180" height="190" fill="#F1F5F9" stroke="#1E293B"/>'
+            '  <text x="50" y="50" font-family="PingFang SC" font-size="8" fill="#1E293B">R₃D</text>'
+            "</svg>",
+            encoding="utf-8",
+        )
+        srep = QAReport(figure_id="bad_schematic", preset="thesis_cn")
+        check_svg(bad_svg, srep, figure_type="schematic", preset_name="thesis_cn")
+        cats = {f.category for f in srep.findings}
+        expected = {
+            "classic_ui_font",
+            "classic_fake_script",
+            "classic_svg_effects",
+            "classic_jelly_backdrop",
+            "classic_slate_ink",
+        }
+        assert expected.issubset(cats), f"Missing Classic Opaque QA flags: {expected - cats}"
+
+        # 3d. Verify scaffolded schematic script exports and passes strict QA
+        scaf_py = Path(td_bad) / "demo_arch.py"
+        assert scaffold_main(["--id", "demo_arch", "--preset", "ieee_double", "--kind", "schematic", "--out", str(scaf_py)]) == 0
+        ns: dict[str, object] = {"__file__": str(scaf_py)}
+        exec(compile(scaf_py.read_text(encoding="utf-8"), str(scaf_py), "exec"), ns)
+        demo_base = ns["render"](Path(td_bad) / "out", preset="ieee_double")  # type: ignore[operator]
+        drep = audit_figure_base(demo_base, preset_override="ieee_double")  # type: ignore[arg-type]
+        assert drep.passed(strict=True), f"Scaffolded schematic failed strict QA: {drep.to_dict()}"
 
     # 4. Render & QA-audit all 3 templates across cool, warm_bio (nordic_ink), and vivid (npg_classic)
     with tempfile.TemporaryDirectory(prefix="sci_fig_smoke_") as td:
