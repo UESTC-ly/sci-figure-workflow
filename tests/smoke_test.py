@@ -95,6 +95,27 @@ def main() -> int:
         drep = audit_figure_base(demo_base, preset_override="ieee_double")  # type: ignore[arg-type]
         assert drep.passed(strict=True), f"Scaffolded schematic failed strict QA: {drep.to_dict()}"
 
+        # 3e. Verify thesis_cn renders mixed CJK + mathtext with zero dummy currency (U+00A4) glyphs
+        from matplotlib import font_manager as fm
+        import pymupdf
+
+        installed = {f.name for f in fm.fontManager.ttflist}
+        if installed & {"Songti SC", "SimSun", "STSong", "Noto Serif CJK SC"}:
+            from sci_fig.presets import apply_preset
+
+            apply_preset("thesis_cn")
+            fig_zh = create_figure("thesis_cn", height_cm=3.0)
+            ax_zh = fig_zh.add_axes([0.05, 0.1, 0.9, 0.8])
+            ax_zh.axis("off")
+            ax_zh.text(0.05, 0.5, r"最小检出尺寸 $d_{\min}$ / mm（$\tau_P \leq 0.08$）", fontsize=9.0)
+            zh_pdf = Path(td_bad) / "mixed_cjk_math.pdf"
+            fig_zh.savefig(zh_pdf)
+            plt.close(fig_zh)
+            with pymupdf.open(zh_pdf) as zdoc:
+                ztxt = zdoc[0].get_text()
+            assert "\u00a4" not in ztxt, f"Dummy currency glyph emitted in mixed CJK+mathtext PDF: {ztxt!r}"
+            assert "最小检出尺寸" in ztxt, f"CJK characters missing in mixed CJK+mathtext PDF: {ztxt!r}"
+
     # 4. Render & QA-audit all 3 templates across cool, warm_bio (nordic_ink), and vivid (npg_classic)
     with tempfile.TemporaryDirectory(prefix="sci_fig_smoke_") as td:
         out_dir = Path(td)

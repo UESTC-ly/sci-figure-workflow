@@ -11,8 +11,72 @@ os.makedirs(_MPL_CACHE, exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", _MPL_CACHE)
 
 import matplotlib as mpl  # noqa: E402
+from matplotlib import font_manager as _fm  # noqa: E402
 
 from .palette import PALETTE  # noqa: E402
+
+_MATHTEXT_CJK_PATCHED = False
+_MATHTEXT_GLYPH_CACHE: dict[tuple[tuple[str, ...], str | int, str, int], str | None] = {}
+
+
+def _installed_font_chain(candidates: tuple[str, ...], generic: str) -> list[str]:
+    """Filter optional font families to those installed locally, preserving priority order."""
+    installed = {f.name for f in _fm.fontManager.ttflist}
+    chain = [name for name in candidates if name in installed]
+    if generic not in chain:
+        chain.append(generic)
+    return chain
+
+
+def _enable_mathtext_cjk_fallback() -> None:
+    """Walk ``default_font_prop`` families when Matplotlib mathtext parses mixed CJK + ``$...$``.
+
+    Matplotlib's ``UnicodeFonts._get_glyph`` only inspects the first resolved font for literal
+    runs outside ``$...$`` (``fontname == 'default'``), substituting ``U+00A4`` (``¤``) for CJK
+    characters whenever a Latin serif such as Times New Roman precedes Songti/SimSun.
+    """
+    global _MATHTEXT_CJK_PATCHED
+    if _MATHTEXT_CJK_PATCHED:
+        return
+    from matplotlib import _mathtext as _mt
+
+    orig_get_glyph = _mt.UnicodeFonts._get_glyph
+
+    def _get_glyph_with_family_fallback(self, fontname: str, font_class: str, sym: str):
+        if fontname in ("default", "rm", "sf", "regular"):
+            try:
+                uniindex = _mt.get_unicode_index(sym)
+            except ValueError:
+                uniindex = -1
+            if uniindex > 0:
+                base_font = self._get_font(fontname)
+                if base_font is None or base_font.get_char_index(uniindex) == 0:
+                    prop = getattr(self, "default_font_prop", None)
+                    if prop is not None and (fontname == "default" or uniindex >= 0x2E80):
+                        families = tuple(prop.get_family())
+                        weight = prop.get_weight()
+                        style = prop.get_style()
+                        key = (families, weight, style, uniindex)
+                        if key not in _MATHTEXT_GLYPH_CACHE:
+                            found_path: str | None = None
+                            for fam in families[1:]:
+                                try:
+                                    cand = _fm.FontProperties(family=[fam], weight=weight, style=style)
+                                    path = _fm.findfont(cand, fallback_to_default=False)
+                                except ValueError:
+                                    continue
+                                ft = _fm.get_font(path)
+                                if ft.get_char_index(uniindex) != 0:
+                                    found_path = path
+                                    break
+                            _MATHTEXT_GLYPH_CACHE[key] = found_path
+                        hit = _MATHTEXT_GLYPH_CACHE[key]
+                        if hit is not None:
+                            return _fm.get_font(hit), uniindex, False
+        return orig_get_glyph(self, fontname, font_class, sym)
+
+    _mt.UnicodeFonts._get_glyph = _get_glyph_with_family_fallback
+    _MATHTEXT_CJK_PATCHED = True
 
 
 @dataclass(frozen=True)
@@ -40,11 +104,11 @@ class PresetSpec:
 
 _ZH_FONTS = (
     "Times New Roman",
-    "STIXGeneral",
     "Songti SC",
     "SimSun",
     "STSong",
     "Noto Serif CJK SC",
+    "STIXGeneral",
     "DejaVu Serif",
 )
 
@@ -254,9 +318,14 @@ def apply_preset(name: str = "ieee_double", tick_direction: str = "out") -> Pres
     mpl.use("Agg")
 
     font_key = "font.serif" if spec.font_family == "serif" else "font.sans-serif"
+    # Filter to locally installed fonts and pass the explicit list to font.family so Matplotlib
+    # chains per-glyph Latin (Times New Roman) -> CJK (Songti/SimSun) fallback without findfont spam.
+    font_chain = _installed_font_chain(spec.font_list, spec.font_family)
+    if spec.lang == "zh":
+        _enable_mathtext_cjk_fallback()
     mpl.rcParams.update({
-        "font.family": spec.font_family,
-        font_key: list(spec.font_list),
+        "font.family": font_chain,
+        font_key: font_chain,
         "mathtext.fontset": spec.mathtext_fontset,
         "font.size": spec.base_font_pt,
         "axes.labelsize": spec.label_font_pt,
